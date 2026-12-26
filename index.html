@@ -207,7 +207,7 @@ function demoEls(){return [E('card',{x:20,y:16,w:110,h:44,text:'めあて',c:'r'
 function defaults(){return {v:1,plans:[{id:'b1',name:'お試し 1次方程式の利用（速さ）',date:'2026-12-15',bg:'g',els:demoEls(),photo:'',guide:3}],cur:'b1',tool:'sel',c:'w',size:30,snap:true,view:'edit'}}
 let S=defaults();
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===1)S={...defaults(),...j}}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('保存できませんでした')}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('保存できませんでした')}}
 const PL=()=>S.plans.find(p=>p.id===S.cur)||S.plans[0];
 let SEL=null;const UND=[],RED=[];
 function snap(){UND.push(JSON.stringify(PL().els));if(UND.length>80)UND.shift();RED.length=0}
@@ -296,7 +296,7 @@ const ACT={
   async print(){const p=PL();let ph='';if(p.photo)ph=await DB.get(p.photo).catch(()=>'')||'';const u=URL.createObjectURL(await toPNG(p));
     printHTML(`<div style="font-family:sans-serif"><div style="font-size:14pt;font-weight:900;margin-bottom:3mm">${esc(p.name)}　<span style="font-weight:400;font-size:10pt">${jpD(p.date)}</span></div><img src="${u}" style="width:100%;border:.3mm solid #000">${ph?`<div style="margin-top:4mm;font-weight:800">授業後の黒板</div><img src="${ph}" style="max-width:100%;max-height:85mm">`:''}${p.memo?`<div style="margin-top:3mm;border:.3mm solid #000;padding:2mm;white-space:pre-wrap">${esc(p.memo)}</div>`:''}</div>`,'A4 landscape')},
   exp(){download(`板書計画_${ymd(new Date())}.json`,JSON.stringify({app:'bansho-keikaku',plans:S.plans.map(p=>({...p,photo:''}))}))},
-  async imp(){const f=await pickFile('.json');if(!f)return;try{const j=JSON.parsef.text;if(j.app!=='bansho-keikaku')throw 0;j.plans.forEach(p=>{p.id=uid();S.plans.push(p)});save();render();toast(`${j.plans.length}件 読みこみました`)}catch(e){toast('読みこめませんでした')}}};
+  async imp(){const f=await pickFile('.json');if(!f)return;try{const j=JSON.parse(f.text);if(j.app!=='bansho-keikaku')throw 0;j.plans.forEach(p=>{p.id=uid();S.plans.push(p)});render();save()&&toast(`${j.plans.length}件 読みこみました`)}catch(e){toast('読みこめませんでした')}}};
 function toPNG(p){return new Promise(res=>{const s=boardSVG(p,false);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=BW*2;c.height=BH*2;const g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);c.toBlob(res,'image/png')};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)})}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){S.view=t.dataset.tab;save();render();return}const p=PL();
   const tl=e.target.closest('[data-tool]');if(tl){S.tool=tl.dataset.tool;if(S.tool!=='sel')SEL=null;save();render();return}
